@@ -103,3 +103,25 @@ describe('実力差が出ること（設計仕様書 9.6）', () => {
     expect(a).toBeLessThan(90);
   });
 });
+
+/**
+ * ★README の「個票を出題するため、市区の中央値どおりに答えても50点未満になる問題が18.9%（172件）残ります」を
+ *   数値ごと固定します（2026-11-28 追加）。データを入れ替えたとき、README だけが静かにずれるのを防ぎます。
+ */
+describe('README に書いた「50点未満 18.9%（172件）」（出題の全件）', () => {
+  const quizLands = data.lands.filter((l) => l.quiz);
+
+  it('出題は912件です', () => {
+    expect(quizLands.length).toBe(912);
+  });
+
+  it('市区の中央値どおりに答えると、50点未満は172件・18.9%です', () => {
+    const low = quizLands.filter((l) => scoreOf(soubaOnly(l), l.price) < 50);
+    expect(low.length).toBe(172);
+    expect(Math.round((low.length / quizLands.length) * 1000) / 10).toBe(18.9);
+  });
+
+  it('0点になる問題はありません', () => {
+    expect(quizLands.filter((l) => scoreOf(soubaOnly(l), l.price) === 0).length).toBe(0);
+  });
+});

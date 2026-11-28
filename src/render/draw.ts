@@ -68,6 +68,31 @@ export function label(
   ctx.fillText(s, x, y);
 }
 
+/**
+ * 幅に収まるまで文字を小さくして、1行で描きます。使った大きさを返します。
+ * ★列からはみ出して隣の値に文字が重なるのを防ぎます（2026-11-28）。
+ *   出題カードの「所在」は長い町名があり、912件のうち204件が列の幅を超えていました。
+ */
+export function labelFit(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  maxW: number,
+  minSize = 15,
+): number {
+  let n = size;
+  while (n > minSize) {
+    ctx.font = `400 ${n}px "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif`;
+    if (ctx.measureText(s).width <= maxW) break;
+    n -= 1;
+  }
+  label(ctx, s, x, y, n, color);
+  return n;
+}
+
 /** ボタンを描きます。 */
 export function drawButton(ctx: CanvasRenderingContext2D, b: Button, enabled = true): void {
   ctx.fillStyle = enabled ? C.btn : '#2a362f';
@@ -77,6 +102,32 @@ export function drawButton(ctx: CanvasRenderingContext2D, b: Button, enabled = t
   ctx.lineWidth = 2;
   ctx.stroke();
   label(ctx, b.label, b.x + b.w / 2, b.y + b.h / 2 + 11, 30, enabled ? C.text : C.sub, 'center', '500');
+}
+
+/**
+ * 折り返したときの行数だけを数えます（描きません）。
+ * ★書体によって1行に入る文字数が変わり、行数が最大で2割ほど増えます。
+ *   描く前にこれで数えて、画面に収まる行送りを選びます（`pickLineBox`）。
+ */
+export function countWrap(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  maxW: number,
+  size: number,
+): number {
+  ctx.font = `400 ${size}px "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", sans-serif`;
+  let line = '';
+  let n = 0;
+  for (const ch of s) {
+    const t = line + ch;
+    if (ctx.measureText(t).width > maxW && line !== '') {
+      n += 1;
+      line = ch;
+    } else {
+      line = t;
+    }
+  }
+  return line === '' ? n : n + 1;
 }
 
 /** 文字を幅に収まるよう折り返して、描いた行数を返します。 */

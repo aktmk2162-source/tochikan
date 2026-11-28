@@ -150,7 +150,7 @@ console.log(
   `OK: ${DEST}\n` +
     `  原データ ${raw.length} / 除外 ${total}（面積 ${capArea}・間口 ${capFrontage}・低価格 ${lowPrice}）\n` +
     `  残り ${kept.length} / 相場を出せない ${smallGroup} / 出題候補 ${candidate.length}\n` +
-    `  うち商業地 ${shougyou}・工業地等 ${kogyo} を外し、出題対象 ${target.length}件（${cities.size}市区）\n` +
+    `  うち商業地 ${shougyou}・工業地 ${kogyo} を外し、出題対象 ${target.length}件（${cities.size}市区）\n` +
     `  相場の群 ${Object.keys(souba).length}
 ` +
     `  出題の選定：帯の外 ${offBand}・袋地等/調整区域 ${jijou} を外し、出題 ${quizRows.length}件（${quizCities.size}市区）`,

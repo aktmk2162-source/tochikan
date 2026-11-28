@@ -1,5 +1,6 @@
 import type { LandData } from '../types';
-import { C, H, W, label, wrap, drawButton, roundRect, type Button } from './draw';
+import { C, H, W, label, wrap, countWrap, drawButton, roundRect, type Button } from './draw';
+import { pickLineBox, TITLE_LINE_BOXES } from './layout';
 
 export interface TitleView {
   readonly start: Button;
@@ -51,9 +52,14 @@ export function drawTitle(
   // ---- データについて ----
   const x = 50;
   const maxW = W - 100;
-  // ★枠の高さは文章の量に合わせています。出典・免責・用途制限の3文は
-  //   枠の中に収まっていなければなりません（画面の外に出ると表示したことになりません）。
-  //   文章を足すときは必ず実機の描画で収まりを確かめてください（2026-11-28 にはみ出しを修正）。
+  // ★出典・加工・免責・不勧誘の4文は、枠の中に収まっていなければなりません
+  //   （画面の外に出ると、表示したことになりません）。
+  //   ★行送りは固定にしないでください（2026-11-28）。1行に入る文字数は書体で変わり、
+  //   Yu Gothic UI では全19行ですが、Yu Gothic・Meiryo・Noto Sans JP・Hiragino Sans では
+  //   全23行になります。固定にしていたため、Windows 以外の端末で最後の不勧誘文が
+  //   画面（高さ1280）の外に出て描かれていませんでした。
+  //   いまは描く前に行数を数え、収まる行送りを `pickLineBox` で選んでいます。
+  //   文章を足すときは `tests\layout.test.ts` が通ることを確かめてください。
   let y = 596;
   ctx.fillStyle = C.card;
   roundRect(ctx, 36, 556, W - 72, 700, 14);
@@ -66,17 +72,23 @@ export function drawTitle(
   const lines = [
     `収録：2026年 第1・第2四半期の土地（宅地）の取引価格情報 ${e.target.toLocaleString('ja-JP')}件。うち出題は ${e.quiz.toLocaleString('ja-JP')}件・${e.quizCities}市区です（取得日 ${data.asof}）。`,
     // ★件数の内訳は足し算が合いません（2つ以上の条件に当たるものがあるため）。そのことを明記します。
-    `除外：原データ${e.raw.toLocaleString('ja-JP')}件のうち${e.total}件を除いています（面積の頭打ち「2,000㎡以上」${e.capArea}件、間口の頭打ち${e.capFrontage}件、総額1,000万円未満${e.lowPrice}件。うち5件は2つ以上に当たるため、重複を除いて${e.total}件）。相場を出せない群の${e.smallGroup}件も出題しません。`,
+    // ★「2,000㎡以上」は国土交通省の公表仕様ですが、原データの値 9999 がその機械表現で
+    //   あることの対応づけは制作側の推論です。推測と事実を分けて書きます（2026-11-28）。
+    `除外：原データ${e.raw.toLocaleString('ja-JP')}件のうち${e.total}件を除いています（面積の頭打ち${e.capArea}件、間口の頭打ち${e.capFrontage}件、総額1,000万円未満${e.lowPrice}件。うち5件は2つ以上に当たるため、重複を除いて${e.total}件）。相場を出せない群の${e.smallGroup}件も出題しません。`,
+    `面積の頭打ちについて：原データの値は 9999 です。国土交通省は2,000㎡以上の大規模取引をまとめて「2,000㎡以上」と公表しており、この9999がその表現に当たるものと推測します（対応づけの明示は見つかっていません）。`,
     `商業地${e.shougyou}件と工業地${e.kogyo}件も出題しません。相場を出せる市区が少なく、1市区あたりの件数も少ないため、中央値との比が意味を持たないためです。`,
-    `出題の選定：残る${e.target.toLocaleString('ja-JP')}件のうち、市区の中央値との比が70%未満・160%超の${e.offBand}件は出題しません。この帯の内側に残った袋地等・市街化調整区域の${e.jijou}件も出題しません。相場の中央値と四分位は、外した分を含む${e.target.toLocaleString('ja-JP')}件で出しています。`,
+    `出題の選定：残る${e.target.toLocaleString('ja-JP')}件のうち、市区の中央値との比が70%未満・160%超の${e.offBand}件は出題しません。この帯の内側に残った袋地等・市街化調整区域の${e.jijou}件も出題しません。相場の中央値と四分位は、外した分を含む住宅地${e.target.toLocaleString('ja-JP')}件で出しています。`,
     SHUTTEN,
     KAKOU,
     MENSEKI,
     FUYO,
   ];
+  // ★まず行数だけ数え、枠の下端（1256）より上に最後の行が来る行送りを選びます。
+  const counts = lines.map((s) => countWrap(ctx, s, maxW, 19));
+  const box = pickLineBox(counts, y, 1240, TITLE_LINE_BOXES);
   for (const s of lines) {
-    const n = wrap(ctx, s, x, y, maxW, 19, C.sub, 27);
-    y += n * 27 + 14;
+    const n = wrap(ctx, s, x, y, maxW, 19, C.sub, box.lineH);
+    y += n * box.lineH + box.gap;
   }
 
   return { start, mute };

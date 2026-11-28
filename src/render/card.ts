@@ -1,6 +1,6 @@
 import type { Land } from '../types';
 import { cardRows } from './rows';
-import { C, H, W, label, drawButton, roundRect, yen, unitYen, type Button } from './draw';
+import { C, H, W, label, labelFit, drawButton, roundRect, yen, unitYen, type Button } from './draw';
 import { sliderToPrice } from '../game/state';
 
 export interface CardView {
@@ -55,7 +55,8 @@ export function drawCard(
     const x = 52 + col * (colW + 8);
     const y = 158 + row * rowH;
     label(ctx, r.label, x, y, 19, C.sub);
-    label(ctx, r.value, x, y + 30, 25, C.text);
+    // ★値は列の幅（区切り線と同じ）に収めます。はみ出すと隣の列の値に重なります。
+    labelFit(ctx, r.value, x, y + 30, 25, C.text, colW - 16);
     if (row < 6) {
       ctx.strokeStyle = C.line;
       ctx.lineWidth = 1;
