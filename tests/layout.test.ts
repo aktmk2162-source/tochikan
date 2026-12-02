@@ -18,13 +18,16 @@ const SCREEN_H = 1280;
 
 /**
  * ★いま画面に出している9段落の行数です。
- *   ブラウザの `measureText` で実測しました（2026-11-28、19px・折返し幅620px）。
- *   Yu Gothic UI は約物を詰めるため23行、それ以外は27行になります。
+ *   ブラウザの `measureText` で実測しました（2026-12-03、19px・折返し幅620px）。
+ *   Yu Gothic UI は約物を詰めるため23行、それ以外は28行になります。
+ *   Hiragino Sans・Noto Sans CJK JP（iPhone・Mac・Android の既定）は、この端末に無いため
+ *   測れていません。広い側に入ると考えられますが**推測**です。
  *   **文章を足したら、この2つの定数も測り直してください。** 定数が古いままだと、
  *   この検査は通るのに実機では画面からはみ出す、という2026-11-28 と同じ見落としが起きます。
  */
 const COUNTS_YU_GOTHIC_UI = [2, 3, 3, 2, 4, 2, 3, 2, 2]; // 合計23行
-const COUNTS_WIDE = [2, 4, 4, 3, 4, 2, 3, 3, 2]; // Yu Gothic・Meiryo・Noto Sans JP・MS Gothic。合計27行
+// ★最後の段落は、2026-12-03 に制作者の表記を変えたため 2行→3行になりました（合計27→28行）。
+const COUNTS_WIDE = [2, 4, 4, 3, 4, 2, 3, 3, 3]; // Yu Gothic・Meiryo・Noto Sans JP・MS Gothic・sans-serif。合計28行
 
 /** 2026-11-28 に「面積の頭打ちについて」の段落を足す前の、8段落の実測値です（回帰の記録）。 */
 const COUNTS_8_YU_GOTHIC_UI = [2, 3, 2, 3, 2, 3, 2, 2]; // 合計19行
@@ -65,7 +68,7 @@ describe('pickLineBox', () => {
     expect(bottomBaseline(COUNTS_YU_GOTHIC_UI, START_Y, box)).toBeLessThanOrEqual(MAX_BOTTOM);
   });
 
-  it('★27行になる書体でも、最後の行（不勧誘・用途制限の文）が枠の中に収まります', () => {
+  it('★28行になる書体でも、最後の行（不勧誘・用途制限の文）が枠の中に収まります', () => {
     const box = pickLineBox(COUNTS_WIDE, START_Y, MAX_BOTTOM, TITLE_LINE_BOXES);
     expect(bottomBaseline(COUNTS_WIDE, START_Y, box)).toBeLessThanOrEqual(MAX_BOTTOM);
   });
@@ -77,12 +80,14 @@ describe('pickLineBox', () => {
   });
 
   // ★限界：19px の文字を行送り19px・段落の間4pxまで詰めても、636〜1240 に入るのは**31行**までです。
-  //   いまは27行ですので、残りは**4行**しかありません。
+  //   いまは28行ですので、残りは**3行**しかありません。
+  //   ★これは**段落を増やさない**場合の限界です。段落を1つ足すと段落の間の余白が1つ増えるため、
+  //   同じ31行でも枠を超えます。文章は既にある段落の中へ足してください。
   //   文章を足すときは、ここが落ちないかを必ず見てください（落ちたら文章を減らします）。
-  it('★いまの27行から4行増えて31行になっても、最後の行が枠の中に残ります', () => {
+  it('★いまの28行から3行増えて31行になっても、最後の行が枠の中に残ります', () => {
     const total = COUNTS_WIDE.reduce((a, b) => a + b, 0);
-    expect(total).toBe(27);
-    for (let extra = 0; extra <= 4; extra += 1) {
+    expect(total).toBe(28);
+    for (let extra = 0; extra <= 3; extra += 1) {
       const counts = [...COUNTS_WIDE];
       counts[1] = (counts[1] ?? 0) + extra; // いちばん長い段落が伸びた場合
       const box = pickLineBox(counts, START_Y, MAX_BOTTOM, TITLE_LINE_BOXES);
@@ -93,7 +98,7 @@ describe('pickLineBox', () => {
 
   it('★32行になると枠からはみ出します（文章を減らす合図です）', () => {
     const counts = [...COUNTS_WIDE];
-    counts[1] = (counts[1] ?? 0) + 5;
+    counts[1] = (counts[1] ?? 0) + 4; // 28行 + 4行 = 32行
     const box = pickLineBox(counts, START_Y, MAX_BOTTOM, TITLE_LINE_BOXES);
     expect(bottomBaseline(counts, START_Y, box)).toBeGreaterThan(MAX_BOTTOM);
   });
